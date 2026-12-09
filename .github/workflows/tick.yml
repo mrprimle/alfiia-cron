@@ -1,0 +1,30 @@
+name: tick
+# Runs the booking site's jobs (reminders, holds, calendar sync) every 10 minutes.
+# Vercel Hobby allows only a daily cron, so this is the clock.
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Run jobs
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          code=$(curl -s -o out.json -w "%{http_code}" --max-time 90 -H "Authorization: Bearer $CRON_SECRET" https://amuna.ai/alfiia/api/cron/all)
+          echo "HTTP $code"; cat out.json | head -c 2000; echo
+          test "$code" = "200"
+      # GitHub pauses scheduled workflows after 60 days without commits: touch the repo once a month.
+      - name: Keep alive
+        if: github.event_name == 'schedule'
+        run: |
+          [ "$(date -u +%d%H%M | cut -c1-4)" = "0103" ] || exit 0
+          git clone --depth 1 "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" r && cd r
+          date -u +%F > .keepalive
+          git -c user.name=tick -c user.email=tick@users.noreply.github.com commit -am "keepalive" || git -c user.name=tick -c user.email=tick@users.noreply.github.com add .keepalive
+          git -c user.name=tick -c user.email=tick@users.noreply.github.com commit -m "keepalive" -q 2>/dev/null; git push -q
