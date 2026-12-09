@@ -26,5 +26,6 @@ jobs:
           [ "$(date -u +%d%H%M | cut -c1-4)" = "0103" ] || exit 0
           git clone --depth 1 "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" r && cd r
           date -u +%F > .keepalive
-          git -c user.name=tick -c user.email=tick@users.noreply.github.com commit -am "keepalive" || git -c user.name=tick -c user.email=tick@users.noreply.github.com add .keepalive
-          git -c user.name=tick -c user.email=tick@users.noreply.github.com commit -m "keepalive" -q 2>/dev/null; git push -q
+          git add .keepalive
+          git -c user.name=tick -c user.email=tick@users.noreply.github.com commit -qm keepalive
+          git push -q
